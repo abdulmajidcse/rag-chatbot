@@ -1,0 +1,102 @@
+[
+  {
+    "sku": "LMP-001",
+    "name": "Bamboo Weave Table Lamp",
+    "category": "Lighting",
+    "price_bdt": 2450,
+    "in_stock": true,
+    "colours": ["natural", "dark walnut"],
+    "dimensions": "Height 42 cm, shade diameter 28 cm",
+    "description": "Hand-woven bamboo shade made by artisans in Sylhet. Gives a warm, patterned light. Comes with a 1.5 m fabric cable and an E27 bulb holder. Bulb not included; a warm white LED up to 12W is recommended."
+  },
+  {
+    "sku": "LMP-002",
+    "name": "Jute Floor Lamp",
+    "category": "Lighting",
+    "price_bdt": 5900,
+    "in_stock": true,
+    "colours": ["natural"],
+    "dimensions": "Height 150 cm, shade diameter 45 cm",
+    "description": "Tall floor lamp with a jute rope shade and a mango wood stand. Has a foot switch. Delivered partly assembled; it takes about 5 minutes to attach the shade. Counts as a large item for delivery."
+  },
+  {
+    "sku": "CSH-010",
+    "name": "Nakshi Kantha Cushion Cover",
+    "category": "Textiles",
+    "price_bdt": 650,
+    "in_stock": true,
+    "colours": ["indigo", "maroon", "mustard"],
+    "dimensions": "16 x 16 inches (cushion insert not included)",
+    "description": "Hand-stitched nakshi kantha embroidery on soft cotton, made by women artisans in Rajshahi. Hidden zip. Each piece is unique, so the pattern may differ slightly from the photo."
+  },
+  {
+    "sku": "BED-020",
+    "name": "Hand-Block Printed Cotton Bedsheet Set (King)",
+    "category": "Textiles",
+    "price_bdt": 3200,
+    "in_stock": true,
+    "colours": ["sage green", "terracotta", "blue floral"],
+    "dimensions": "Sheet 108 x 108 inches, two pillow covers 20 x 30 inches",
+    "description": "100% cotton, 210 thread count, printed with hand-carved wooden blocks. Gets softer with every wash. Wash separately for the first two washes."
+  },
+  {
+    "sku": "BED-021",
+    "name": "Hand-Block Printed Cotton Bedsheet Set (Queen)",
+    "category": "Textiles",
+    "price_bdt": 2800,
+    "in_stock": false,
+    "colours": ["sage green", "terracotta"],
+    "dimensions": "Sheet 90 x 100 inches, two pillow covers 18 x 28 inches",
+    "description": "Same fabric and print as the King set. Currently out of stock; next batch expected in about 3 weeks. Customers can tap Notify me on the product page."
+  },
+  {
+    "sku": "KIT-030",
+    "name": "Handmade Ceramic Mug (Set of 2)",
+    "category": "Kitchen",
+    "price_bdt": 1100,
+    "in_stock": true,
+    "colours": ["speckled white", "ocean blue", "forest green"],
+    "dimensions": "350 ml each",
+    "description": "Wheel-thrown stoneware mugs with a glossy glaze. Microwave and dishwasher safe. Each mug is slightly different because they are handmade."
+  },
+  {
+    "sku": "KIT-031",
+    "name": "Terracotta Water Jug",
+    "category": "Kitchen",
+    "price_bdt": 750,
+    "in_stock": true,
+    "colours": ["natural clay"],
+    "dimensions": "1.5 litres",
+    "description": "Traditional unglazed clay jug that keeps water naturally cool. Rinse with plain water before first use; do not use soap. Hand wash only."
+  },
+  {
+    "sku": "KIT-032",
+    "name": "Gold-Rim Ceramic Dinner Plate Set (Set of 4)",
+    "category": "Kitchen",
+    "price_bdt": 2600,
+    "in_stock": true,
+    "colours": ["white with gold rim"],
+    "dimensions": "Diameter 27 cm",
+    "description": "Elegant plates with a hand-painted gold rim. Hand wash only. Not microwave safe because of the gold detailing."
+  },
+  {
+    "sku": "DEC-040",
+    "name": "Brass Diya Candle Holder",
+    "category": "Decor",
+    "price_bdt": 480,
+    "in_stock": true,
+    "colours": ["brass"],
+    "dimensions": "Diameter 9 cm",
+    "description": "Solid brass holder for tea-light candles. Polish with lemon and salt to keep it shiny. A popular gift for Puja and Diwali."
+  },
+  {
+    "sku": "DEC-041",
+    "name": "Shital Pati Table Runner",
+    "category": "Decor",
+    "price_bdt": 1350,
+    "in_stock": true,
+    "colours": ["natural with red border", "natural with black border"],
+    "dimensions": "14 x 72 inches",
+    "description": "Woven from murta cane in Sylhet in the traditional shital pati style. Naturally cool to the touch. Wipe with a dry cloth; do not soak in water. Final Sale item at the current discounted price."
+  }
+]
