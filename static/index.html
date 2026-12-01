@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gulmohor Home · Chat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23c2410c'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f3ef; --panel: #ffffff; --ink: #2a211c; --muted: #7b6e66; --line: #e8e0d8;
+    --brand: #c2410c; --brand-ink: #ffffff; --me: #c2410c; --me-ink: #ffffff;
+    --them: #ffffff; --soft: #fbf7f3; --good: #15803d; --weak: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171311; --panel: #211c19; --ink: #f2ebe5; --muted: #a8998f; --line: #362e29;
+      --brand: #ea7a45; --brand-ink: #1c1410; --me: #9a3412; --me-ink: #fff; --them: #2a2320; --soft: #1d1816;
+      --good: #4ade80; --weak: #fbbf24; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink);
+    height: 100vh; display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 760px; display: flex; flex-direction: column; height: 100vh; background: var(--panel);
+    border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--brand); color: var(--brand-ink);
+    display: grid; place-items: center; font-weight: 700; flex: none; position: relative; }
+  .avatar.online::after { content: ""; position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%;
+    background: #22c55e; border: 2px solid var(--panel); }
+  .who strong { display: block; } .who span { color: var(--muted); font-size: 13px; }
+  .learn { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+
+  #log { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; }
+  .row.me { justify-content: flex-end; }
+  .row .avatar { width: 28px; height: 28px; font-size: 12px; }
+  .bubble { max-width: min(520px, 80%); padding: 9px 13px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere;
+    background: var(--them); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .me .bubble { background: var(--me); color: var(--me-ink); border: 0; border-bottom-left-radius: 16px; border-bottom-right-radius: 4px; }
+  .time { font-size: 11px; color: var(--muted); margin: 2px 40px 0; }
+  .me + .time { text-align: right; margin-right: 4px; }
+
+  .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+
+  /* "Behind the scenes" panel: shows what RAG did for this reply */
+  details.rag { margin: 2px 0 6px 36px; max-width: min(560px, 85%); font-size: 13px; color: var(--muted); }
+  body:not(.learning) details.rag { display: none; }
+  details.rag summary { cursor: pointer; }
+  .rag-box { margin-top: 6px; padding: 10px 12px; background: var(--soft); border: 1px dashed var(--line); border-radius: 10px; }
+  .rag-box code { color: var(--ink); }
+  .chunk { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .chunk .score { font-weight: 600; } .chunk.used .score { color: var(--good); } .chunk.rejected { opacity: .6; } .chunk.rejected .score { color: var(--weak); }
+  .chunk pre { margin: 4px 0 0; white-space: pre-wrap; font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--ink); max-height: 140px; overflow: auto; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; }
+  .chips button { border: 1px solid var(--line); background: var(--soft); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chips button:hover { border-color: var(--brand); }
+
+  form { display: flex; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+  textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 20px; padding: 10px 14px; font: inherit;
+    background: var(--soft); color: var(--ink); max-height: 120px; outline: none; }
+  textarea:focus { border-color: var(--brand); }
+  form button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--brand); color: var(--brand-ink); font-size: 18px; cursor: pointer; flex: none; align-self: flex-end; }
+  form button:disabled { opacity: .5; cursor: default; }
+  @media (max-width: 600px) { .app { border: 0; } .bubble { max-width: 85%; } details.rag { margin-left: 0; max-width: 100%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar online" id="headAvatar">N</div>
+    <div class="who"><strong id="agentName">Nadia</strong><span id="agentRole">Gulmohor Home · Customer care</span></div>
+    <label class="learn" title="Show what the RAG pipeline did for each reply">
+      <input type="checkbox" id="learnToggle"> Behind the scenes
+    </label>
+  </header>
+
+  <div id="log"></div>
+
+  <div class="chips" id="chips">
+    <button>How much is delivery to Chittagong?</button>
+    <button>Do you have the queen size bedsheet?</button>
+    <button>Can I return a mug if I don't like it?</button>
+    <button>bKash e payment kora jabe?</button>
+  </div>
+
+  <form id="form">
+    <textarea id="input" rows="1" maxlength="4000" placeholder="Type a message…" aria-label="Message"></textarea>
+    <button id="send" aria-label="Send">➤</button>
+  </form>
+</div>
+
+<script>
+// The whole conversation lives here and is sent to the server on every message.
+// The server is stateless: the LLM only "remembers" what we send it.
+const conversation = [];
+let agent = "Nadia", store = "Gulmohor Home";
+
+const log = document.getElementById("log");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+
+// Remember the "Behind the scenes" toggle between visits (just a convenience).
+const toggle = document.getElementById("learnToggle");
+try { toggle.checked = localStorage.getItem("learning") === "1"; } catch {}
+document.body.classList.toggle("learning", toggle.checked);
+toggle.addEventListener("change", () => {
+  document.body.classList.toggle("learning", toggle.checked);
+  try { localStorage.setItem("learning", toggle.checked ? "1" : "0"); } catch {}
+});
+
+const now = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const scrollDown = () => (log.scrollTop = log.scrollHeight);
+
+function addBubble(role, text, extraClass = "") {
+  const row = document.createElement("div");
+  row.className = `row ${role === "user" ? "me" : "them"}`;
+  if (role !== "user") row.innerHTML = `<div class="avatar">${agent[0]}</div>`;
+  const bubble = document.createElement("div");
+  bubble.className = `bubble ${extraClass}`;
+  bubble.textContent = text;
+  row.appendChild(bubble);
+  const time = document.createElement("div");
+  time.className = "time";
+  time.textContent = now();
+  log.append(row, time);
+  scrollDown();
+  return { row, time, bubble };
+}
+
+function showTyping() {
+  const { row, time, bubble } = addBubble("assistant", "");
+  bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  time.textContent = `${agent} is typing…`;
+  return () => { row.remove(); time.remove(); };
+}
+
+// Renders the RAG trace: rewritten query + retrieved chunks with similarity scores.
+function addBehindTheScenes(info) {
+  const d = document.createElement("details");
+  d.className = "rag";
+  const used = info.used_chunks.length;
+  d.innerHTML = `<summary>How this reply was made · ${info.search_query === null ? "no lookup (small talk)" : `${used} chunk${used === 1 ? "" : "s"} used`}</summary>`;
+  const box = document.createElement("div");
+  box.className = "rag-box";
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let html = info.search_query === null
+    ? `<div>1. Rewrite: the message was small talk, so the knowledge base was <b>not searched</b>.</div>`
+    : `<div>1. Rewritten search query: <code>${esc(info.search_query)}</code></div>
+       <div>2. Embedded the query and searched ChromaDB (cosine similarity, keep ≥ ${info.min_similarity})</div>`;
+  const chunk = (c, kind) => `<div class="chunk ${kind}">
+      <span class="score">${c.similarity.toFixed(3)}</span> · ${esc(c.source)}${c.section ? " · " + esc(c.section) : ""}
+      ${kind === "rejected" ? " · <i>below threshold, not sent</i>" : ""}
+      <pre>${esc(c.text)}</pre></div>`;
+  html += info.used_chunks.map((c) => chunk(c, "used")).join("");
+  html += info.rejected_chunks.map((c) => chunk(c, "rejected")).join("");
+  if (info.search_query !== null) html += `<div class="chunk">3. Sent these chunks + the chat history to <code>${esc(info.chat_model)}</code>, which wrote the reply.</div>`;
+  box.innerHTML = html;
+  d.appendChild(box);
+  log.appendChild(d);
+  scrollDown();
+}
+
+// Shown when the server can't be reached at all (it's down, or the customer's internet dropped).
+const OFFLINE_MESSAGE = "Sorry, I'm having a little trouble connecting right now 🙏 Could you try sending that again in a minute?";
+
+async function send(text) {
+  text = text.trim();
+  if (!text || sendBtn.disabled) return;
+  document.getElementById("chips")?.remove(); // hide the suggestions after the first message
+  input.value = ""; input.style.height = "";
+  sendBtn.disabled = true;
+
+  conversation.push({ role: "user", content: text });
+  addBubble("user", text);
+  const stopTyping = showTyping();  // "Nadia is typing…" dots while the server works
+  const started = Date.now();
+
+  const showFailure = (message) => {
+    stopTyping();
+    conversation.pop();     // forget the failed message so the next attempt starts clean
+    input.value = text;     // and put it back in the box so they can just press Send again
+    addBubble("assistant", message);
+  };
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: conversation }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      // 503 (model down) and 429 (rate limit) carry a message written for customers.
+      // Anything else (400, 422, 500...) is technical, so we don't show its text.
+      const friendly = (res.status === 503 || res.status === 429) && typeof data.detail === "string";
+      showFailure(friendly ? data.detail : OFFLINE_MESSAGE);
+      console.error("Chat request failed:", res.status, data);
+      return;
+    }
+
+    // A real person takes a moment to type; a tiny minimum delay feels more natural.
+    const wait = Math.max(0, 700 - (Date.now() - started));
+    await new Promise((r) => setTimeout(r, wait));
+
+    stopTyping();
+    conversation.push({ role: "assistant", content: data.reply });
+    addBubble("assistant", data.reply);
+    addBehindTheScenes(data.behind_the_scenes);
+  } catch (err) {
+    // Network failure (server down, internet dropped). Developers: details in the console.
+    console.error("Chat request failed:", err);
+    showFailure(OFFLINE_MESSAGE);
+  } finally {
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
+document.getElementById("form").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value); } });
+input.addEventListener("input", () => { input.style.height = ""; input.style.height = Math.min(input.scrollHeight, 120) + "px"; });
+document.querySelectorAll("#chips button").forEach((b) => b.addEventListener("click", () => send(b.textContent)));
+
+// Greeting, shown only in the UI (not sent to the model).
+fetch("/health").then((r) => r.json()).then((h) => {
+  agent = h.assistant || agent;
+  store = h.store || store;
+  document.getElementById("agentName").textContent = agent;
+  document.getElementById("headAvatar").textContent = agent[0];
+  document.getElementById("agentRole").textContent = `${h.store} · Customer care`;
+  // Setup problems are for the developer (browser console), not for customers.
+  if (!h.api_key_configured) console.warn("Setup needed: add OPENROUTER_API_KEY to .env and restart the server.");
+}).catch(() => {}).finally(() => {
+  setTimeout(() => addBubble("assistant", `Hi there! 👋 I'm ${agent} from ${store}. How can I help you today?`), 300);
+});
+</script>
+</body>
+</html>
