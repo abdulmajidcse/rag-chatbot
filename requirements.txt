@@ -1,0 +1,20 @@
+# Web server
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+
+# Talking to OpenRouter (chat + embeddings) over HTTP
+httpx==0.28.1
+
+# Data validation + reading .env
+pydantic==2.14.4
+python-dotenv==1.2.4
+
+# The vector database
+chromadb==1.5.9
+
+# Reading PDF files during ingestion
+pypdf==5.1.0
+
+# Tests
+pytest==8.3.4

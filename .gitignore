@@ -1,0 +1,22 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets (never commit real keys; .env.example holds placeholders only)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Vector database (rebuild with: python -m scripts.ingest --reset)
+data/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
