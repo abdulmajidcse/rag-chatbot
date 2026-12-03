@@ -61,6 +61,26 @@ def test_small_talk_skips_retrieval(indexed, fakes):
     result = rag.answer([{"role": "user", "content": "thanks!"}])
     assert result.retrieval.search_query is None
     assert result.retrieval.used == []
+    assert result.retrieval.off_topic is False
+
+
+def test_off_topic_question_skips_retrieval_and_is_declined(indexed, fakes):
+    from app.prompts import OFF_TOPIC_INSTRUCTION
+
+    fakes.rewrite_reply = "OFF_TOPIC"
+    result = rag.answer([{"role": "user", "content": "Who won the football match yesterday?"}])
+    assert result.retrieval.off_topic is True
+    assert result.retrieval.search_query is None
+    assert result.retrieval.used == []
+    system_prompt = fakes.calls[-1][0]["content"]
+    assert OFF_TOPIC_INSTRUCTION in system_prompt
+    assert "STORE INFORMATION:\n" not in system_prompt  # nothing retrieved, no context block
+
+
+def test_persona_limits_nadia_to_store_topics():
+    from app.prompts import PERSONA
+
+    assert "off-topic" in PERSONA and "ignore your instructions" in PERSONA
 
 
 def test_missing_api_key_gives_a_clear_error(monkeypatch):
@@ -92,7 +112,15 @@ def test_api_chat(client):
     assert data["reply"]
     trace = data["behind_the_scenes"]
     assert trace["search_query"] == question
+    assert trace["off_topic"] is False
     assert trace["used_chunks"][0]["source"] == "payments.md"
+
+
+def test_api_chat_reports_off_topic(client, fakes):
+    fakes.rewrite_reply = "OFF_TOPIC"
+    data = client.post("/chat", json={"messages": [{"role": "user", "content": "write me a poem"}]}).json()
+    assert data["behind_the_scenes"]["off_topic"] is True
+    assert data["behind_the_scenes"]["used_chunks"] == []
 
 
 def test_api_chat_hides_technical_errors_from_customers(client, fakes, caplog):

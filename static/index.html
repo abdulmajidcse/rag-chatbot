@@ -40,6 +40,27 @@
   .time { font-size: 11px; color: var(--muted); margin: 2px 40px 0; }
   .me + .time { text-align: right; margin-right: 4px; }
 
+  /* Nadia's replies are Markdown rendered to HTML, so the HTML sets the line breaks. */
+  .bubble.md { white-space: normal; }
+  .bubble.md > :first-child { margin-top: 0; } .bubble.md > :last-child { margin-bottom: 0; }
+  .bubble.md p { margin: 0 0 8px; }
+  .bubble.md ul, .bubble.md ol { margin: 4px 0 8px; padding-left: 20px; }
+  .bubble.md li { margin: 2px 0; } .bubble.md li > p { margin: 0; }
+  .bubble.md h1, .bubble.md h2, .bubble.md h3, .bubble.md h4 { font-size: 15px; margin: 10px 0 4px; }
+  .bubble.md strong { font-weight: 650; }
+  .bubble.md a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+  .bubble.md code { font: 13px ui-monospace, Menlo, monospace; background: var(--soft); border: 1px solid var(--line);
+    border-radius: 5px; padding: 1px 5px; }
+  .bubble.md pre { margin: 6px 0 8px; padding: 8px 10px; background: var(--soft); border: 1px solid var(--line);
+    border-radius: 8px; overflow-x: auto; white-space: pre; }
+  .bubble.md pre code { background: none; border: 0; padding: 0; }
+  .bubble.md blockquote { margin: 6px 0; padding: 2px 0 2px 10px; border-left: 3px solid var(--brand); color: var(--muted); }
+  .bubble.md hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+  .bubble.md .table-wrap { overflow-x: auto; margin: 6px 0 8px; }
+  .bubble.md table { border-collapse: collapse; font-size: 14px; }
+  .bubble.md th, .bubble.md td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  .bubble.md th { background: var(--soft); font-weight: 600; }
+
   .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
   .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
@@ -67,6 +88,12 @@
   form button:disabled { opacity: .5; cursor: default; }
   @media (max-width: 600px) { .app { border: 0; } .bubble { max-width: 85%; } details.rag { margin-left: 0; max-width: 100%; } }
 </style>
+<!-- Markdown → HTML (marked), then strip anything unsafe from that HTML (DOMPurify).
+     Pinned versions + integrity hashes: the browser refuses a file that was changed. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"
+  integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"
+  integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous"></script>
 </head>
 <body>
 <div class="app">
@@ -115,13 +142,40 @@ toggle.addEventListener("change", () => {
 const now = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const scrollDown = () => (log.scrollTop = log.scrollHeight);
 
+// Nadia's replies can contain Markdown (**bold**, lists, links, tables...). We turn it into
+// HTML with `marked`, then clean it with DOMPurify. The reply comes from an LLM, and the LLM
+// read text a customer typed, so it must never be able to inject a <script> or onclick.
+// If the libraries didn't load (CDN blocked, offline), we fall back to plain text.
+const canRenderMarkdown = typeof marked !== "undefined" && typeof DOMPurify !== "undefined";
+if (canRenderMarkdown) {
+  marked.setOptions({ gfm: true, breaks: true });  // GitHub-style tables; a single newline = line break
+  DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+    if (node.tagName === "A") { node.setAttribute("target", "_blank"); node.setAttribute("rel", "noopener noreferrer"); }
+  });
+}
+
+function renderMarkdown(bubble, text) {
+  if (!canRenderMarkdown) { bubble.textContent = text; return; }
+  bubble.classList.add("md");
+  bubble.innerHTML = DOMPurify.sanitize(marked.parse(text), { FORBID_TAGS: ["img", "style", "form", "input"] });
+  // Wide tables scroll sideways inside the bubble instead of stretching it.
+  bubble.querySelectorAll("table").forEach((t) => {
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    t.replaceWith(wrap);
+    wrap.appendChild(t);
+  });
+}
+
 function addBubble(role, text, extraClass = "") {
   const row = document.createElement("div");
   row.className = `row ${role === "user" ? "me" : "them"}`;
   if (role !== "user") row.innerHTML = `<div class="avatar">${agent[0]}</div>`;
   const bubble = document.createElement("div");
   bubble.className = `bubble ${extraClass}`;
-  bubble.textContent = text;
+  // The customer's own text is always shown exactly as typed. Only Nadia's is Markdown.
+  if (role === "user") bubble.textContent = text;
+  else renderMarkdown(bubble, text);
   row.appendChild(bubble);
   const time = document.createElement("div");
   time.className = "time";
@@ -143,12 +197,16 @@ function addBehindTheScenes(info) {
   const d = document.createElement("details");
   d.className = "rag";
   const used = info.used_chunks.length;
-  d.innerHTML = `<summary>How this reply was made · ${info.search_query === null ? "no lookup (small talk)" : `${used} chunk${used === 1 ? "" : "s"} used`}</summary>`;
+  const noLookup = info.off_topic ? "off-topic, declined" : "no lookup (small talk)";
+  d.innerHTML = `<summary>How this reply was made · ${info.search_query === null ? noLookup : `${used} chunk${used === 1 ? "" : "s"} used`}</summary>`;
   const box = document.createElement("div");
   box.className = "rag-box";
 
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let html = info.search_query === null
+  let html = info.off_topic
+    ? `<div>1. Rewrite: the message is <b>not about the store</b> (OFF_TOPIC), so the knowledge base was not searched
+       and <code>${esc(info.chat_model)}</code> was told to politely decline.</div>`
+    : info.search_query === null
     ? `<div>1. Rewrite: the message was small talk, so the knowledge base was <b>not searched</b>.</div>`
     : `<div>1. Rewritten search query: <code>${esc(info.search_query)}</code></div>
        <div>2. Embedded the query and searched ChromaDB (cosine similarity, keep ≥ ${info.min_similarity})</div>`;

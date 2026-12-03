@@ -119,6 +119,7 @@ def _trace(retrieval) -> dict:
     """The 'Behind the scenes' data for the UI's learning panel."""
     return {
         "search_query": retrieval.search_query,
+        "off_topic": retrieval.off_topic,
         "used_chunks": [_result_json(r) for r in retrieval.used],
         "rejected_chunks": [_result_json(r) for r in retrieval.rejected],
         "min_similarity": settings.min_similarity,
