@@ -16,6 +16,13 @@ retriever.py — the RETRIEVAL step: find the chunks that can answer the questio
 Step 4 matters: the vector DB ALWAYS returns top_k results, even when nothing is
 relevant (it returns the "least bad" ones). Without a threshold, "what's the
 weather?" would pull in random shipping text and confuse the model.
+
+Step 1 also works as a GATE. Besides a search query, the rewrite can answer:
+    NONE        small talk ("thanks!")             -> skip the search, just chat
+    OFF_TOPIC   not about the store ("who won?")   -> skip the search, Nadia declines
+Keeping the bot on-topic needs this gate AND the scope rule in prompts.PERSONA.
+If the rewrite fails we search with the raw question, and the persona rule alone
+still stops an off-topic answer.
 """
 from __future__ import annotations
 
@@ -30,19 +37,23 @@ from .vector_store import SearchResult
 
 log = logging.getLogger(__name__)
 
+# What rewrite_query() returns for a message that isn't about the store.
+OFF_TOPIC = "OFF_TOPIC"
+
 
 @dataclass
 class Retrieval:
     """Everything that happened during retrieval, kept so the UI can show it."""
 
     question: str
-    search_query: str | None  # None = small talk, retrieval skipped
+    search_query: str | None  # None = no search (small talk or off-topic)
     used: list[SearchResult] = field(default_factory=list)  # passed to the LLM
     rejected: list[SearchResult] = field(default_factory=list)  # below threshold
+    off_topic: bool = False  # True = not about the store, Nadia will decline
 
 
 def rewrite_query(history: list[dict[str, str]], question: str) -> str | None:
-    """Return a standalone search query, or None if no lookup is needed."""
+    """Return a standalone search query, None if no lookup is needed, or OFF_TOPIC."""
     if not settings.rewrite_query:
         return question
     try:
@@ -54,14 +65,19 @@ def rewrite_query(history: list[dict[str, str]], question: str) -> str | None:
         log.warning("Query rewrite failed, searching with the raw question instead: %s", exc)
         return question
     query = query.strip().strip('"').strip()
-    if query.upper().rstrip(".") == "NONE":
+    label = query.upper().rstrip(".")
+    if label == "NONE":
         return None
+    if label in (OFF_TOPIC, "OFF-TOPIC", "OFFTOPIC"):
+        return OFF_TOPIC
     return query or question
 
 
 def retrieve(question: str, history: list[dict[str, str]] | None = None) -> Retrieval:
     history = history or []
     search_query = rewrite_query(history, question)                        # 1. rewrite
+    if search_query == OFF_TOPIC:
+        return Retrieval(question=question, search_query=None, off_topic=True)
     if search_query is None:
         return Retrieval(question=question, search_query=None)
 

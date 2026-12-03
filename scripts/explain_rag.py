@@ -72,6 +72,8 @@ def main() -> None:
     print(f"Customer asks: {question}")
     retrieval = retrieve(question)
     print(f"Rewritten search query: {retrieval.search_query}")
+    if retrieval.off_topic:
+        print("  -> OFF_TOPIC: not about the store, so no search. Nadia will politely decline.")
     for r in retrieval.used:
         print(f"  KEEP  {r.similarity:.3f}  {r.metadata.get('source')}: {short(r.text, 90)}")
     for r in retrieval.rejected:
@@ -80,10 +82,11 @@ def main() -> None:
     # ------------------------------------------------------------------ 6
     title("STEP 6 · AUGMENT  (app/prompts.py)  build the prompt")
     history = [{"role": "user", "content": question}]
-    messages = build_answer_messages(history, retrieval.used)
+    messages = build_answer_messages(history, retrieval.used, off_topic=retrieval.off_topic)
     system = messages[0]["content"]
+    marker = "THIS MESSAGE IS OFF-TOPIC" if retrieval.off_topic else "STORE INFORMATION:\n"
     print(f"System message: {len(system)} characters. Its end (the retrieved context):\n")
-    print(textwrap.indent(system[system.index("STORE INFORMATION:\n"):][:1200], "    | "))
+    print(textwrap.indent(system[system.index(marker):][:1200], "    | "))
     print(f"\n...followed by {len(messages) - 1} conversation message(s).")
 
     # ------------------------------------------------------------------ 7

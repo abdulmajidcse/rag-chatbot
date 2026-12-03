@@ -41,7 +41,8 @@ def answer(messages: list[dict[str, str]]) -> Answer:
     earlier = history[:-1]
 
     retrieval = retrieve(question, earlier)                           # R
-    prompt_messages = build_answer_messages(history, retrieval.used)  # A
+    prompt_messages = build_answer_messages(history, retrieval.used,  # A
+                                            off_topic=retrieval.off_topic)
     reply = llm.chat(prompt_messages)                                 # G
 
     return Answer(reply=reply, retrieval=retrieval)

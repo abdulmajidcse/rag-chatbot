@@ -170,6 +170,14 @@ The rewrite prompt includes a few **examples** of good rewrites. This is called
 
 Small talk ("hi", "thanks!") is rewritten to `NONE`, and the search is skipped.
 
+**Staying on topic.** Nadia only helps with the store. A question like "who won the
+football match?" or "write me a Python function" is rewritten to `OFF_TOPIC`: the search
+is skipped and the answer prompt tells the model to politely decline. So the rewrite
+call doubles as a cheap **router** (it picks the path: search, chat, or decline). The
+persona also has a scope rule, as a second layer: if the rewrite times out, the raw
+question is searched and the persona rule still stops an off-topic answer. Asking
+"do you sell laptops?" stays a *store* question, so Nadia can say it's not in the catalog.
+
 ### 4.2 Search and filter (`app/retriever.py`)
 
 The query is embedded and the `RAG_TOP_K` nearest chunks come back with scores.
@@ -234,7 +242,10 @@ The customer should feel they're on live chat with a person. This comes from:
 - **The persona prompt:** a name, short 1 to 3 sentence replies, no headings or "As an
   AI...", mirroring Bangla, English, or Banglish.
 - **The UI:** an avatar with an online dot, a "Nadia is typing…" indicator, a minimum
-  0.7 s delay, and timestamps.
+  0.7 s delay, and timestamps. Replies that contain Markdown (a list, **bold**, a table)
+  are rendered as formatted text with `marked`, then cleaned with `DOMPurify`. Cleaning
+  matters: the reply comes from an LLM that read customer text, so it must not be able to
+  inject a `<script>`.
 - **No citation clutter in replies:** sources stay hidden in the "Behind the scenes" panel.
 
 One deliberate limit: if a customer **sincerely asks** "are you a real person?", Nadia
